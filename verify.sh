@@ -40,13 +40,15 @@ if [ "$PLATFORM" = windows ]; then
   wanted_encoders="libvpx h264_nvenc h264_amf h264_qsv av1_nvenc av1_amf av1_qsv rawvideo"
   [ "${WITH_HEVC:-1}" = 1 ] && wanted_encoders="$wanted_encoders hevc_nvenc hevc_amf hevc_qsv"
   wanted_filters="gfxcapture hwdownload format scale scale_d3d12"
-  wanted_decoders="vp8 h264 libdav1d aac"
+  wanted_decoders="vp8 h264 libdav1d aac mjpeg rawvideo"
+  wanted_devices="dshow"
   [ "${WITH_HEVC:-1}" = 1 ] && wanted_decoders="$wanted_decoders hevc"
 else
   wanted_encoders="libvpx h264_nvenc h264_vaapi av1_nvenc av1_vaapi rawvideo"
   [ "${WITH_HEVC:-1}" = 1 ] && wanted_encoders="$wanted_encoders hevc_nvenc hevc_vaapi"
   wanted_filters="hwupload hwdownload scale_vaapi format scale"
-  wanted_decoders="vp8 h264 libdav1d rawvideo aac"
+  wanted_decoders="vp8 h264 libdav1d rawvideo aac mjpeg"
+  wanted_devices="video4linux2,v4l2"
   [ "${WITH_HEVC:-1}" = 1 ] && wanted_decoders="$wanted_decoders hevc"
 fi
 if [ "$PLATFORM" != windows ]; then
@@ -57,6 +59,9 @@ fi
 for e in $wanted_encoders; do has "$encoders" " $e " && ok "encoder $e" || fail "encoder $e is missing"; done
 for d in $wanted_decoders; do has "$decoders" " $d " && ok "decoder $d" || fail "decoder $d is missing"; done
 for f in $wanted_filters; do has "$filters" " $f " && ok "filter $f" || fail "filter $f is missing"; done
+# The camera, for video calls (the build machine has none, so only that the device is there).
+devices="$("$FF" -hide_banner -devices 2>&1)"
+for v in $wanted_devices; do has "$devices" " $v " && ok "camera device $v" || fail "camera device $v is missing"; done
 
 # Nothing that should not be there: the GPL encoders, other video codecs, the network.
 # (hevc is the decoder's name and the hevc_* ones are the card encoders, wanted above while WITH_HEVC=1; with WITH_HEVC=0 they must be gone.)
@@ -177,7 +182,7 @@ else
     for file in "$bindir"/*.dll; do
       deps="$(objdump -p "$file" | awk '/DLL Name/ {print tolower($3)}' | sort -u)"
       echo "$(basename "$file") loads: $(echo $deps)"
-      odd="$(echo "$deps" | grep -v -E '^((av(codec|filter|format|device|util)|sw(scale|resample))-[0-9]+|libdav1d-[0-9]+|libvpx-[0-9]+|libvpl-[0-9]+|libwinpthread-[0-9]+|libgcc_s_seh-[0-9]+|libstdc\+\+-[0-9]+|kernel32|user32|gdi32|advapi32|shell32|ole32|oleaut32|ws2_32|bcrypt|crypt32|d3d11|d3d12|dxgi|d3d9|mfplat|mf|combase|shlwapi|ntdll|msvcrt|api-ms-win-.*|ucrtbase|setupapi|secur32|userenv|winmm|imm32|version|comdlg32|propsys|dwmapi|dwrite|d2d1|windowscodecs|rpcrt4|powrprof|cfgmgr32|uuid|opengl32|cabinet)\.dll$' || true)"
+      odd="$(echo "$deps" | grep -v -E '^((av(codec|filter|format|device|util)|sw(scale|resample))-[0-9]+|libdav1d-[0-9]+|libvpx-[0-9]+|libvpl-[0-9]+|libwinpthread-[0-9]+|libgcc_s_seh-[0-9]+|libstdc\+\+-[0-9]+|kernel32|user32|gdi32|advapi32|shell32|ole32|oleaut32|ws2_32|bcrypt|crypt32|d3d11|d3d12|dxgi|d3d9|mfplat|mf|combase|shlwapi|ntdll|msvcrt|api-ms-win-.*|ucrtbase|setupapi|secur32|userenv|winmm|imm32|version|comdlg32|propsys|dwmapi|dwrite|d2d1|windowscodecs|rpcrt4|powrprof|cfgmgr32|uuid|opengl32|cabinet|psapi)\.dll$' || true)"
       [ -z "$odd" ] && ok "$(basename "$file"): only system DLLs, FFmpeg's own and the ones shipped with them" || fail "$(basename "$file"): unexpected DLLs: $odd"
       # Whatever it names has to be next to it (dav1d, libvpx, the oneVPL dispatcher, winpthreads and the compiler's runtime are shipped; nothing else may be needed).
       for dep in $(echo "$deps" | grep -E '^(libdav1d|libvpx|libvpl|libwinpthread|libgcc_s_seh|libstdc\+\+)-'); do

@@ -12,6 +12,7 @@
 | H.264 on the graphics card | `h264_nvenc` (NVIDIA), `h264_amf` (AMD), `h264_qsv` (Intel) |
 | Viewing H.264 | the `h264` decoder and parser, and the `h264_d3d11va`, `h264_d3d11va2`, `h264_d3d12va` and `h264_dxva2` hardware decoders (used only when the viewer or the preview of a share is asked to decode on the graphics card), and the `scale_d3d12` filter (the preview scales on the card, so that only the small picture is copied back) |
 | Capture | Windows: the `gfxcapture` filter (Windows Graphics Capture), `hwdownload`, `format`, `scale`. Linux: `x11grab`, `hwupload`, `format`, `scale` |
+| The camera (video calls) | Windows: the `dshow` input device (DirectShow). Linux: `v4l2` (Video4Linux). Both with the `mjpeg` and `rawvideo` decoders, since a camera sends its pictures as MJPEG or raw |
 | Linux H.264 on the graphics card | `h264_nvenc` (NVIDIA) and `h264_vaapi` (Intel and AMD, through VA-API) instead of the three Windows ones |
 | Input and output | the `pipe` protocol, raw pictures (on Linux also as input: the Wayland pictures GStreamer reads), the raw H.264 stream |
 | A movie from a media server (Jellyfin) | the `mpegts` demuxer and the `aac` decoder and parser: the server sends an MPEG transport stream of H.264 and AAC, which Yaparr fetches itself (there is no network in this build) and hands over as bytes. The `aac` decoder is FFmpeg's own (LGPL) |
