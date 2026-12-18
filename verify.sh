@@ -151,7 +151,7 @@ pcm="$(file_size "$TMP/m.pcm" 2>/dev/null || echo 0)"
 [ "$pcm" -ge $((48000 * 2 * 4 * 9 / 10)) ] && [ "$pcm" -le $((48000 * 2 * 4 * 12 / 10)) ] && ok "the stream's sound decodes to about a second of stereo ($pcm bytes)" || fail "transport stream sound ($pcm bytes)"
 
 # Standard input and output, which is how Yaparr feeds and reads it.
-cat "$TMP/a.ivf" | "$FF" -hide_banner -loglevel error -f ivf -i pipe:0 -f rawvideo -pix_fmt bgra pipe:1 | wc -c | grep -q "^$((320 * 240 * 4 * 20))$" \
+cat "$TMP/a.ivf" | "$FF" -hide_banner -loglevel error -f ivf -i pipe:0 -f rawvideo -pix_fmt bgra pipe:1 | wc -c | tr -d " " | grep -q "^$((320 * 240 * 4 * 20))$" \
   && ok "pipe in, pipe out" || fail "pipe in, pipe out"
 
 if [ "$PLATFORM" = linux ]; then
