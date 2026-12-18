@@ -119,14 +119,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install the build tools
-        # Without upgrades: the Intel runner's Python is older than Homebrew's newest, and upgrading it fails to link over the one the runner has.
+        # Homebrew builds from source on the Intel runner (Python and everything it needs: many minutes), so meson and ninja come from pip (wheels, seconds)
+        # and only nasm, which is small, from Homebrew. pkg-config is the runner's own.
         env:
           HOMEBREW_NO_AUTO_UPDATE: '1'
           HOMEBREW_NO_INSTALL_UPGRADE: '1'
           HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: '1'
         run: |
-          brew install nasm meson ninja pkg-config || true
-          for tool in nasm meson ninja pkg-config; do command -v $tool || { echo "no $tool"; exit 1; }; done
+          python3 -m venv "$RUNNER_TEMP/tools"
+          "$RUNNER_TEMP/tools/bin/pip" install meson ninja
+          echo "$RUNNER_TEMP/tools/bin" >> "$GITHUB_PATH"
+          command -v nasm >/dev/null || brew install nasm
+          command -v pkg-config >/dev/null || brew install pkgconf
+          command -v nasm && command -v pkg-config
 
       - name: Build
         env:
