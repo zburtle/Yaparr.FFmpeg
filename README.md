@@ -33,6 +33,8 @@ To publish a build, run the workflow by hand and give it a release tag such as `
 
 **The Linux libraries** are built on Ubuntu 22.04, so they run on any system with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 and later). libvpx and the X11 client libraries (libxcb, libXau, libXdmcp) are linked in. Two things are not, on purpose: the C library, and libva (with libdrm), which finds the graphics driver for H.264 on Intel and AMD cards and has to be the computer's own, so that machine needs `libva2` installed for the libraries to load (desktops have it; Yaparr's `.deb` depends on it). NVIDIA's encoder and decoder libraries belong to the driver and are opened when they are used, so the libraries load without them and Yaparr falls back to the next encoder.
 
+**The macOS libraries** (`build-macos.sh`, on GitHub's Apple silicon and Intel Macs) are for macOS 12 or newer: the same parts as on Linux, with `h264_videotoolbox` and `hevc_videotoolbox` for the Mac's hardware encoder, VideoToolbox decoding, and the `avfoundation` input device for the screen and the camera in place of `x11grab` and `v4l2`. libvpx and dav1d are linked in; the rest is the Mac's own. The files are `bin/libavcodec.63.dylib` and the others, named `@rpath/<file>`, looking for each other next to themselves, and signed ad hoc (Apple silicon will not load unsigned code; the app's own signing replaces it). It has not yet been run on a real Mac with a screen: the checks on the runner cover what is in the libraries, not the Screen Recording permission.
+
 The source file is what the LGPL asks for when the binary is passed on, so it always goes up with the build.
 
 ## Using a build

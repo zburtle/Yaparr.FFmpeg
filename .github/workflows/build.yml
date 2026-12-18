@@ -104,8 +104,45 @@ jobs:
             out/name-linux-*.txt
           if-no-files-found: error
 
+  # The macOS builds, each on a Mac of its own kind: Apple silicon and Intel. They run on macOS 12 or newer.
+  build-macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-14
+          - arch: x64
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install the build tools
+        run: brew install nasm meson ninja pkg-config
+
+      - name: Build
+        env:
+          FFMPEG_COMMIT: ${{ inputs.ffmpeg_commit }}
+        run: |
+          [ -n "$FFMPEG_COMMIT" ] || unset FFMPEG_COMMIT
+          bash build-macos.sh ${{ matrix.arch }}
+
+      - name: Check
+        run: |
+          name="$(sed 's/^NAME=//' out/name-macos-${{ matrix.arch }}.txt)"
+          bash verify.sh "out/check-$name/ffmpeg" "out/$name/bin"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ffmpeg-yaparr-macos-${{ matrix.arch }}
+          path: |
+            out/*.zip
+            out/name-macos-*.txt
+          if-no-files-found: error
+
   publish:
-    needs: [build, build-linux]
+    needs: [build, build-linux, build-macos]
     if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
     runs-on: ubuntu-latest
     permissions:
@@ -118,7 +155,7 @@ jobs:
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: ffmpeg-yaparr-linux-*
+          pattern: ffmpeg-yaparr-{linux,macos}-*
           merge-multiple: true
           path: out
 
@@ -136,6 +173,7 @@ jobs:
 
           - \`$name.zip\`: Windows x64. FFmpeg's libraries in \`bin/\` (\`avcodec-63.dll\` and the others, and the DLLs they need), which Yaparr loads into itself, the licence, \`SOURCE.txt\`, \`BUILD-INFO.txt\` (how it was configured) and the licences of what is built in. No ffmpeg program.
           - \`ffmpeg-yaparr-g*-linux-x64.zip\` and \`-linux-arm64.zip\`: Linux (glibc 2.35 or newer; VA-API is the computer's own). FFmpeg's shared libraries in \`bin/\` (\`libavcodec.so.63\` and the others) and the same notices. No ffmpeg program.
+          - \`ffmpeg-yaparr-g*-macos-arm64.zip\` and \`-macos-x64.zip\`: macOS 12 or newer, Apple silicon and Intel. FFmpeg's shared libraries in \`bin/\` (\`libavcodec.63.dylib\` and the others, signed ad hoc), which Yaparr loads into itself, and the same notices.
           - \`ffmpeg-*-source.tar.xz\`: the exact FFmpeg source this was built from.
           - Built by https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} at commit ${GITHUB_SHA}.
 
